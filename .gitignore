@@ -1,0 +1,32 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+venv/
+.venv/
+
+# Vector database
+backend/vector_store/
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Development backup and extracted text
+backend/all_extracted_text.txt
+backend/app/services/retriever_backup.py

@@ -1,0 +1,242 @@
+﻿[
+  {
+    "id": 1,
+    "question": "What interest rate do senior citizens receive for a fixed deposit of one year to less than two years?",
+    "question_type": "numerical",
+    "expected_answer": "The senior citizen interest rate is 8.00% per annum, compounded quarterly.",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section": "Section 1",
+    "expected_page": 16,
+    "key_facts": ["8.00%", "quarterly"]
+  },
+  {
+    "id": 2,
+    "question": "What happens if a fixed deposit is closed within seven days?",
+    "question_type": "conditional",
+    "expected_answer": "No interest is payable if the fixed deposit is closed prematurely within seven days of booking.",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section": "Section 2",
+    "expected_page": 2,
+    "key_facts": ["zero interest", "7 days"]
+  },
+  {
+    "id": 3,
+    "question": "When is TDS deducted on fixed deposit interest, and what is the threshold for senior citizens?",
+    "question_type": "numerical",
+    "expected_answer": "TDS is deducted at 10% when annual interest exceeds Rs. 40,000 for regular customers or Rs. 50,000 for senior citizens.",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section": "Section 3",
+    "expected_page": 2,
+    "key_facts": ["10%", "40000", "50000"]
+  },
+  {
+    "id": 4,
+    "question": "What is the minimum monthly SIP investment offered through FinBase Wealth?",
+    "question_type": "direct",
+    "expected_answer": "The minimum SIP investment is Rs. 100 per month.",
+    "expected_sources": ["sample_1.pdf"],
+    "expected_section": "Section 4",
+    "expected_pages": [9, 10, 12, 17, 22],
+    "key_facts": ["100", "per month"]
+  },
+  {
+    "id": 5,
+    "question": "How much can a customer transfer through UPI in a day, and how many transactions are permitted?",
+    "question_type": "numerical",
+    "expected_answer": "The standard daily UPI limit is Rs. 1,00,000, with a maximum of 20 outbound transactions in a rolling 24-hour window.",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section": "Section 1",
+    "expected_page": 1,
+    "key_facts": ["100000", "20", "24-hour"]
+  },
+  {
+    "id": 6,
+    "question": "If a UPI transaction fails after money is debited, how long does the automatic reversal take?",
+    "question_type": "paraphrased",
+    "expected_answer": "The amount must be automatically reversed within T+2 business days.",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section": "Section 2",
+    "expected_page": 2,
+    "key_facts": ["T+2", "business days"]
+  },
+  {
+    "id": 7,
+    "question": "What compensation is provided when a failed transaction reversal takes longer than T+2 business days?",
+    "question_type": "numerical",
+    "expected_answer": "FinBase pays Rs. 100 per calendar day of delay, directly into the customer's account without requiring a manual claim.",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section": "Section 2",
+    "expected_page": 2,
+    "key_facts": ["100", "calendar day", "without manual claim"]
+  },
+  {
+    "id": 8,
+    "question": "How soon must an eligible merchant dispute receive provisional credit?",
+    "question_type": "direct",
+    "expected_answer": "Eligible merchant disputes receive provisional credit within seven working days.",
+    "expected_sources": ["sample_2.pdf"],
+    "expected_section": "Section 3",
+    "expected_pages": [2, 14, 18, 20, 23, 25],
+    "key_facts": ["7 working days"]
+  },
+  {
+    "id": 9,
+    "question": "What is the foreign currency markup fee for the FinBase Luxe Credit Card?",
+    "question_type": "numerical",
+    "expected_answer": "The FinBase Luxe Credit Card has a 1.50% foreign currency markup fee.",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section": "Section 1",
+    "expected_page": 2,
+    "key_facts": ["1.50%"]
+  },
+  {
+    "id": 10,
+    "question": "How many days is the interest-free grace period on FinBase credit cards?",
+    "question_type": "direct",
+    "expected_answer": "The interest-free grace period ranges from 45 to 50 days, depending on the transaction date. It applies only when the previous billing cycle's total amount due was paid in full by the due date.",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section": "Section 3",
+    "expected_page": 2,
+    "key_facts": ["45", "50", "paid in full"]
+  },
+  {
+    "id": 11,
+    "question": "How is the minimum amount due on a FinBase credit card calculated?",
+    "question_type": "numerical",
+    "expected_answer": "It is 5% of the total outstanding balance or Rs. 250, whichever is higher, plus applicable taxes, EMI installments, and overdue amounts.",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section": "Section 3",
+    "expected_pages": [12, 17, 19, 24, 26],
+    "key_facts": ["5%", "250", "EMI", "taxes"]
+  },
+  {
+    "id": 12,
+    "question": "What annual spending is required to waive the FinBase Luxe Credit Card's subsequent annual fee?",
+    "question_type": "conditional",
+    "expected_answer": "The subsequent annual fee is fully waived when total annual card spending exceeds Rs. 1,20,000 in the preceding membership year.",
+    "expected_sources": ["sample_3.pdf"],
+    "expected_section": "Section 1",
+    "expected_pages": [10, 13, 16, 18, 23],
+    "key_facts": ["120000", "preceding membership year"]
+  },
+  {
+    "id": 13,
+    "question": "Does the FinBase Digital Savings Account require customers to maintain a minimum balance?",
+    "question_type": "paraphrased",
+    "expected_answer": "No. It is a zero-balance account with no Minimum Average Balance requirement and no penalty for maintaining a low or zero balance.",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section": "Section 1",
+    "expected_page": 1,
+    "key_facts": ["zero balance", "no MAB", "zero penalty"]
+  },
+  {
+    "id": 14,
+    "question": "What is the annual interest rate for the first Rs. 1,00,000 in a FinBase savings account?",
+    "question_type": "numerical",
+    "expected_answer": "The annual interest rate is 3.50%, calculated on the daily ledger closing balance.",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section": "Section 2",
+   "expected_pages": [11, 12, 14, 19, 24],
+    "key_facts": ["3.50%", "daily ledger"]
+  },
+  {
+    "id": 15,
+    "question": "Are UPI transfers free for FinBase savings account holders, and what is their daily limit?",
+    "question_type": "direct",
+    "expected_answer": "UPI transfers are free, with a daily cumulative limit of Rs. 1,00,000 and a maximum of 20 outbound transactions in a rolling 24-hour window.",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section": "Section 3",
+    "expected_page": 2,
+    "key_facts": ["free", "100000", "20"]
+  },
+  {
+    "id": 16,
+    "question": "What fee applies to ATM withdrawals after the free monthly allowance is exhausted?",
+    "question_type": "numerical",
+    "expected_answer": "The fee is Rs. 21 plus 18% GST per subsequent withdrawal.",
+    "expected_sources": ["sample_4.pdf"],
+    "expected_section": "Section 3",
+    "expected_page": 2,
+    "key_facts": ["21", "18%", "GST"]
+  },
+  {
+    "id": 17,
+    "question": "What is the minimum age required to apply for a FinBase personal loan?",
+    "question_type": "direct",
+    "expected_answer": "Applicants must be at least 21 years old when submitting the loan application.",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section": "Section 2",
+    "expected_page": 2,
+    "key_facts": ["21 years"]
+  },
+  {
+    "id": 18,
+    "question": "What minimum monthly income is required for a salaried personal loan applicant?",
+    "question_type": "numerical",
+    "expected_answer": "A salaried applicant must have a minimum net monthly in-hand salary of Rs. 25,000, credited directly through bank transfer.",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section": "Section 2",
+    "expected_pages": [2, 12, 15, 17, 20, 25],
+    "key_facts": ["25000", "bank transfer"]
+  },
+  {
+    "id": 19,
+    "question": "What minimum credit bureau score is required for a FinBase personal loan?",
+    "question_type": "numerical",
+    "expected_answer": "A minimum bureau score of 720 from TransUnion CIBIL or Experian is required.",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section": "Section 2",
+    "expected_pages": [2, 10, 12, 14, 19, 20],
+    "key_facts": ["720", "CIBIL", "Experian"]
+  },
+  {
+    "id": 20,
+    "question": "When can a borrower make a penalty-free part-prepayment, and what is the permitted amount?",
+    "question_type": "conditional",
+    "expected_answer": "After completing at least six consecutive monthly EMI cycles, a borrower may part-prepay up to 25% of the current outstanding principal once per financial year without penalty.",
+    "expected_sources": ["sample_5.pdf"],
+    "expected_section": "Section 6",
+    "expected_page": 3,
+    "key_facts": ["6 months", "25%", "once per financial year"]
+  },
+  {
+    "id": 21,
+    "question": "Which five Officially Valid Documents does FinBase accept for KYC?",
+    "question_type": "direct",
+    "expected_answer": "Aadhaar Card, PAN Card, Indian Passport, Driving License, and Voter ID Card.",
+    "expected_sources": ["sample_6.pdf"],
+    "expected_section": "Section 2",
+    "expected_page": 2,
+    "key_facts": ["Aadhaar", "PAN", "Passport", "Driving License", "Voter ID"]
+  },
+  {
+    "id": 22,
+    "question": "Can Video KYC be completed on a Sunday, and what are the normal operating hours?",
+    "question_type": "conditional",
+    "expected_answer": "No. Video KYC agents operate Monday through Saturday from 9:00 AM to 8:00 PM IST, excluding national holidays.",
+    "expected_sources": ["sample_6.pdf"],
+    "expected_section": "Section 3",
+    "expected_page": 2,
+    "key_facts": ["Monday", "Saturday", "9:00 AM", "8:00 PM", "national holidays"]
+  },
+  {
+    "id": 23,
+    "question": "When does a FinBase account become inactive or dormant?",
+    "question_type": "numerical",
+    "expected_answer": "An account becomes inactive after 12 continuous months without customer-initiated financial transactions and dormant after 24 continuous months.",
+    "expected_sources": ["sample_6.pdf"],
+    "expected_section": "Section 4",
+    "expected_pages": [2, 10, 12, 15, 17, 20],
+    "key_facts": ["12 months", "24 months"]
+  },
+  {
+    "id": 24,
+    "question": "What is the street address of the nearest FinBase branch to my current location?",
+    "question_type": "unanswerable",
+    "expected_answer": "The provided FinBase documents do not contain the customer's current location or the nearest branch address. The assistant should clearly state that this information is unavailable.",
+    "expected_sources": [],
+    "expected_section": "Not available",
+    "expected_page": null,
+    "key_facts": []
+  }
+]

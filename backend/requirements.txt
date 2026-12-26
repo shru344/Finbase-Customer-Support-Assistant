@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+pymupdf
+langchain
+langchain-community
+langchain-text-splitters
+sentence-transformers
+chromadb
+google-generativeai
+python-dotenv
+pydantic
+pytest
+httpx
+langchain-google-genai
+rank-bm25
