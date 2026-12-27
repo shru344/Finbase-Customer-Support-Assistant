@@ -1,3 +1,7 @@
+
+import ReactMarkdown from "react-markdown";
+import SourceReferences from "./SourceReferences";
+
 function ChatMessage({ message }) {
   return (
     <div className={`message ${message.role}`}>
@@ -6,18 +10,14 @@ function ChatMessage({ message }) {
           {message.role === "user" ? "You" : "FinBase Assistant"}
         </strong>
 
-        <p>{message.content}</p>
+        <div className="answer-content">
+          <ReactMarkdown>
+            {message.content}
+          </ReactMarkdown>
+        </div>
 
-        {message.sources && message.sources.length > 0 && (
-          <div className="sources">
-            <strong>Sources:</strong>
-
-            {message.sources.map((source, index) => (
-              <div key={index}>
-                {source.source} — Page {source.page}
-              </div>
-            ))}
-          </div>
+        {message.role === "assistant" && (
+          <SourceReferences sources={message.sources} />
         )}
       </div>
     </div>

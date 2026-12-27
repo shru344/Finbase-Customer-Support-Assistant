@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
@@ -16,6 +15,7 @@ class ChatRequest(BaseModel):
 class SourceReference(BaseModel):
     source: str
     page: int
+    section: str
 
 
 class ChatResponse(BaseModel):

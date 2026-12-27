@@ -1,3 +1,4 @@
+@'
 # Environment variables and secrets
 .env
 .env.*
@@ -30,3 +31,17 @@ Thumbs.db
 # Development backup and extracted text
 backend/all_extracted_text.txt
 backend/app/services/retriever_backup.py
+
+# Python testing and cache
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Environment files
+.python-version
+'@ | Set-Content ..\.gitignore

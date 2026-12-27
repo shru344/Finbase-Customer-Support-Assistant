@@ -1,17 +1,46 @@
-
 import json
 from pathlib import Path
 
 from app.services.retriever import DocumentRetriever
-from app.services.llm_service import (
-    generate_answer,
-    ABSTENTION_MESSAGE
-)
+from app.services.llm_service import generate_answer
 
 
 TOP_K = 5
 
 DATASET_PATH = Path(__file__).parent / "test_questions.json"
+
+ABSTENTION_INDICATORS = [
+    "do not contain information",
+    "does not contain information",
+    "not contain information",
+    "do not have information",
+    "does not have information",
+    "don't have information",
+    "do not provide information",
+    "does not provide information",
+    "no information about",
+    "no information available",
+    "information is not available",
+    "cannot find information",
+    "unable to provide",
+    "not provided in the documents",
+    "not available in the provided documents",
+]
+
+
+def is_abstention(answer: str) -> bool:
+    """Check whether the generated answer clearly abstains."""
+
+    if not answer:
+        return True
+
+    normalized_answer = " ".join(answer.lower().split())
+
+    return any(
+        phrase in normalized_answer
+        for phrase in ABSTENTION_INDICATORS
+    )
+
 
 with open(DATASET_PATH, "r", encoding="utf-8-sig") as file:
     test_questions = json.load(file)
@@ -57,9 +86,7 @@ def evaluate_retrieval():
                 results
             )
 
-            abstained = (
-                answer.strip() == ABSTENTION_MESSAGE
-            )
+            abstained = is_abstention(answer)
 
             if abstained:
                 correct_abstentions += 1

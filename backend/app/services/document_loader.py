@@ -1,22 +1,80 @@
+
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Tuple
+import re
 
 import pymupdf
 
 
-# Directory containing the six FinBase PDF documents
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+
+SECTION_PATTERN = re.compile(
+    r"^\s*(Section\s+\d+\s*:\s*.+?)\s*$",
+    re.IGNORECASE | re.MULTILINE
+)
+
+
+def split_page_into_sections(
+    text: str,
+    current_section: str
+) -> Tuple[List[Dict], str]:
+
+    matches = list(SECTION_PATTERN.finditer(text))
+    segments = []
+
+    if not matches:
+        if text.strip() and current_section != "General Information":
+            segments.append({
+                "text": text.strip(),
+                "section": current_section
+            })
+
+        return segments, current_section
+
+    # Preserve preceding text only when it belongs to
+    # a section already identified on an earlier page.
+    preceding_text = text[:matches[0].start()].strip()
+
+    if preceding_text and current_section != "General Information":
+        segments.append({
+            "text": preceding_text,
+            "section": current_section
+        })
+
+    # Split page content using actual section headings.
+    for index, match in enumerate(matches):
+
+        section_name = match.group(1).strip()
+
+        start = match.start()
+
+        if index + 1 < len(matches):
+            end = matches[index + 1].start()
+        else:
+            end = len(text)
+
+        section_text = text[start:end].strip()
+
+        if section_text:
+            segments.append({
+                "text": section_text,
+                "section": section_name
+            })
+
+        current_section = section_name
+
+    return segments, current_section
 
 
 def load_documents() -> List[Dict]:
     """
-    Load all PDF documents and extract text page by page.
+    Extract PDF content into section-specific segments.
 
-    Returns:
-        A list of dictionaries containing:
-        - text: Extracted page text
-        - source: PDF filename
-        - page: Page number
+    Each segment contains:
+    - text
+    - source
+    - page
+    - section
     """
 
     documents = []
@@ -29,22 +87,39 @@ def load_documents() -> List[Dict]:
         )
 
     for pdf_path in pdf_files:
+
+        current_section = "General Information"
+
         pdf_document = pymupdf.open(pdf_path)
 
         try:
-            for page_number, page in enumerate(pdf_document, start=1):
+            for page_number, page in enumerate(
+                pdf_document,
+                start=1
+            ):
+
                 text = page.get_text("text").strip()
 
                 if not text:
                     continue
 
-                documents.append({
-                    "text": text,
-                    "metadata": {
-                        "source": pdf_path.name,
-                        "page": page_number
-                    }
-                })
+                sections, current_section = (
+                    split_page_into_sections(
+                        text,
+                        current_section
+                    )
+                )
+
+                for section_data in sections:
+
+                    documents.append({
+                        "text": section_data["text"],
+                        "metadata": {
+                            "source": pdf_path.name,
+                            "page": page_number,
+                            "section": section_data["section"]
+                        }
+                    })
 
         finally:
             pdf_document.close()
@@ -53,13 +128,22 @@ def load_documents() -> List[Dict]:
 
 
 if __name__ == "__main__":
+
     loaded_documents = load_documents()
 
-    print(f"Total pages extracted: {len(loaded_documents)}")
+    print(
+        f"Total section segments extracted: "
+        f"{len(loaded_documents)}"
+    )
 
     for document in loaded_documents:
+
+        metadata = document["metadata"]
+
         print(
-            f"\nSource: {document['metadata']['source']}"
-            f" | Page: {document['metadata']['page']}"
+            f"\nSource: {metadata['source']}"
+            f" | Page: {metadata['page']}"
+            f" | Section: {metadata['section']}"
         )
-        print(document["text"][:300])
+
+        print(document["text"][:250])
