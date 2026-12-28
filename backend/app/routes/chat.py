@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.chat_schema import ChatRequest, ChatResponse
@@ -10,10 +12,71 @@ router = APIRouter()
 retriever = DocumentRetriever()
 
 
+def initialize_retriever():
+    """Initialize the document index."""
+    retriever.index_documents()
+
+
+def normalize_question(question: str) -> str:
+    """Normalize a question for comparison."""
+    return re.sub(
+        r"[^\w\s]",
+        "",
+        question.lower()
+    ).strip()
+
+
+def is_greeting(question: str) -> bool:
+    """Identify simple greetings without triggering RAG retrieval."""
+
+    normalized = normalize_question(question)
+
+    greetings = {
+        "hi",
+        "hello",
+        "hey",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "how are you",
+        "hello how are you",
+        "hi how are you",
+        "hey how are you",
+        "good morning how are you",
+        "good afternoon how are you",
+        "good evening how are you",
+    }
+
+    return normalized in greetings
+
+
+def is_ambiguous_question(question: str) -> bool:
+    """Identify vague questions that need clarification."""
+
+    normalized = normalize_question(question)
+
+    ambiguous_questions = {
+        "what is the limit",
+        "what is my limit",
+        "what is the maximum limit",
+        "what is the maximum amount",
+        "what is the minimum amount",
+        "what is the charge",
+        "what are the charges",
+        "how much",
+        "how much can i send",
+        "what is the eligibility",
+        "am i eligible",
+        "what is the interest rate",
+        "what is the maximum",
+        "what is the minimum",
+    }
+
+    return normalized in ambiguous_questions
+
+
 def is_abstention(answer: str) -> bool:
-    """
-    Identify when the LLM cannot answer using the retrieved documents.
-    """
+    """Identify when the LLM cannot answer using retrieved documents."""
 
     normalized_answer = " ".join(answer.lower().split())
 
@@ -42,9 +105,7 @@ def is_abstention(answer: str) -> bool:
 
 @router.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    """
-    Answer financial support questions using RAG.
-    """
+    """Answer financial support questions using RAG."""
 
     try:
         question = request.question.strip()
@@ -55,13 +116,37 @@ def chat(request: ChatRequest):
                 detail="Question cannot be empty."
             )
 
-        # Retrieve relevant documents.
+        # Handle greetings without RAG retrieval
+        if is_greeting(question):
+            return ChatResponse(
+                answer=(
+                    "Hello! I am FinBase's financial customer "
+                    "support assistant. How can I help you "
+                    "with your FinBase account or services today?"
+                ),
+                sources=[],
+                grounded=False
+            )
+
+        # Handle ambiguous questions
+        if is_ambiguous_question(question):
+            return ChatResponse(
+                answer=(
+                    "Could you please clarify what you mean? "
+                    "Are you asking about UPI transaction limits, "
+                    "bank transfer limits, loan amounts, "
+                    "interest rates, or account charges?"
+                ),
+                sources=[],
+                grounded=False
+            )
+
+        # Retrieve relevant financial documents
         retrieved_documents = retriever.retrieve(
             query=question,
             top_k=5
         )
 
-        # No documents retrieved.
         if not retrieved_documents:
             return ChatResponse(
                 answer=ABSTENTION_MESSAGE,
@@ -69,16 +154,14 @@ def chat(request: ChatRequest):
                 grounded=False
             )
 
-        # Generate answer using retrieved documents.
+        # Generate answer using retrieved context
         answer = generate_answer(
             question,
             retrieved_documents
         )
 
-        # Check whether the LLM abstained.
         abstained = is_abstention(answer)
 
-        # Do not return irrelevant sources when the LLM abstains.
         if abstained:
             return ChatResponse(
                 answer=answer,
@@ -86,10 +169,11 @@ def chat(request: ChatRequest):
                 grounded=False
             )
 
-        # Collect unique source references.
+        # Prepare source references
         sources = []
 
         for document in retrieved_documents:
+
             metadata = document["metadata"]
 
             reference = {

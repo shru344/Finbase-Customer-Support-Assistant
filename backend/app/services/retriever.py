@@ -1,4 +1,6 @@
+
 import re
+import time
 from pathlib import Path
 from typing import List, Dict
 
@@ -8,13 +10,22 @@ from rank_bm25 import BM25Okapi
 from app.services.document_loader import load_documents
 from app.services.preprocessing import preprocess_text
 from app.services.chunking import create_chunks
-from app.services.embeddings import generate_embeddings
+
+from app.services.embeddings import (
+    generate_embeddings,
+    generate_query_embedding
+)
 
 
 VECTOR_STORE_DIR = Path(__file__).resolve().parents[2] / "vector_store"
 
-# Keep the existing section-aware collection.
-COLLECTION_NAME = "finbase_documents_with_sections"
+COLLECTION_NAME = "finbase_documents_gemini_embeddings"
+
+# Process and save 10 chunks at a time.
+INDEX_BATCH_SIZE = 10
+
+# Pause between embedding batches to reduce rate-limit errors.
+BATCH_DELAY_SECONDS = 5
 
 
 class DocumentRetriever:
@@ -38,7 +49,6 @@ class DocumentRetriever:
         return re.findall(r"\w+", text.lower())
 
     def _expand_query(self, query: str) -> str:
-        """Expand customer questions with financial terminology."""
 
         expansions = {
             "upi": "UPI payment transfer outbound transaction",
@@ -47,7 +57,6 @@ class DocumentRetriever:
             "transaction": "transaction frequency count number",
             "daily": "per day calendar day rolling 24 hour",
             "pin reset": "UPI PIN registration cooling period",
-
             "interest rate": "annual interest rate percentage APR",
             "minimum balance": "minimum average balance MAB",
 
@@ -85,7 +94,6 @@ class DocumentRetriever:
         return expanded_query
 
     def _load_bm25_index(self):
-        """Load indexed documents and build the BM25 keyword index."""
 
         data = self.collection.get(
             include=["documents", "metadatas"]
@@ -119,15 +127,7 @@ class DocumentRetriever:
             self.bm25 = None
 
     def index_documents(self):
-        """Process and store PDF chunks with section metadata."""
-
-        if self.collection.count() > 0:
-            print(
-                f"Documents are already indexed in "
-                f"'{COLLECTION_NAME}'."
-            )
-            self._load_bm25_index()
-            return
+        """Index PDF chunks in batches and resume after failures."""
 
         print("Loading PDF documents...")
 
@@ -142,44 +142,105 @@ class DocumentRetriever:
 
         chunks = create_chunks(documents)
 
-        texts = [
-            chunk["text"]
-            for chunk in chunks
+        total_chunks = len(chunks)
+
+        print(f"Total document chunks: {total_chunks}")
+
+        # Find which chunks are already stored.
+        existing_data = self.collection.get(
+            include=[]
+        )
+
+        existing_ids = set(existing_data["ids"])
+
+        missing_indices = [
+            i for i in range(total_chunks)
+            if f"section_chunk_{i}" not in existing_ids
         ]
 
-        print(f"Generating embeddings for {len(texts)} chunks...")
+        if not missing_indices:
+            print("All document chunks are already indexed.")
 
-        embeddings = generate_embeddings(texts)
+            self._load_bm25_index()
+            return
 
-        ids = [
-            f"section_chunk_{i}"
-            for i in range(len(chunks))
-        ]
+        print(
+            f"Already indexed: {len(existing_ids)} chunks"
+        )
 
-        metadatas = []
+        print(
+            f"Remaining chunks: {len(missing_indices)}"
+        )
 
-        for chunk in chunks:
-            metadata = chunk["metadata"].copy()
+        total_batches = (
+            len(missing_indices) + INDEX_BATCH_SIZE - 1
+        ) // INDEX_BATCH_SIZE
 
-            metadata.setdefault(
-                "section",
-                "General Information"
+        for batch_number, start in enumerate(
+            range(0, len(missing_indices), INDEX_BATCH_SIZE),
+            start=1
+        ):
+
+            batch_indices = missing_indices[
+                start:start + INDEX_BATCH_SIZE
+            ]
+
+            batch_chunks = [
+                chunks[i] for i in batch_indices
+            ]
+
+            texts = [
+                chunk["text"] for chunk in batch_chunks
+            ]
+
+            ids = [
+                f"section_chunk_{i}"
+                for i in batch_indices
+            ]
+
+            metadatas = []
+
+            for chunk in batch_chunks:
+
+                metadata = chunk["metadata"].copy()
+
+                metadata.setdefault(
+                    "section",
+                    "General Information"
+                )
+
+                metadatas.append(metadata)
+
+            print(
+                f"\nIndexing batch {batch_number}/{total_batches} "
+                f"({len(texts)} chunks)..."
             )
 
-            metadatas.append(metadata)
+            # Generate embeddings for this batch.
+            embeddings = generate_embeddings(texts)
 
-        self.collection.add(
-            ids=ids,
-            documents=texts,
-            embeddings=embeddings.tolist(),
-            metadatas=metadatas
-        )
+            # Save this batch immediately.
+            self.collection.add(
+                ids=ids,
+                documents=texts,
+                embeddings=embeddings.tolist(),
+                metadatas=metadatas
+            )
+
+            print(
+                f"Saved {len(ids)} chunks successfully."
+            )
+
+            # Pause between batches.
+            if batch_number < total_batches:
+                time.sleep(BATCH_DELAY_SECONDS)
 
         self._load_bm25_index()
 
+        print("\nDocument indexing completed.")
+
         print(
-            f"Successfully indexed {len(chunks)} chunks "
-            f"with section metadata."
+            f"Total indexed chunks: {self.collection.count()}"
         )
 
     def _personal_loan_relevance_boost(
@@ -187,10 +248,6 @@ class DocumentRetriever:
         query: str,
         document: Dict
     ) -> float:
-        """
-        Prioritize relevant personal-loan policy content
-        for specific eligibility questions.
-        """
 
         query_lower = query.lower()
 
@@ -206,7 +263,6 @@ class DocumentRetriever:
         text = document["text"].lower()
         section = metadata.get("section", "").lower()
 
-        # Apply this rule only to the personal-loan policy PDF.
         if metadata.get("source") != "sample_5.pdf":
             return 0.0
 
@@ -216,11 +272,9 @@ class DocumentRetriever:
             "section 2: borrower eligibility criteria" in section
         )
 
-        # Give the main eligibility policy a consistent advantage.
         if is_main_eligibility_section:
             boost += 0.12
 
-        # Detect the specific information requested.
         is_age_query = any(
             term in query_lower
             for term in [
@@ -264,8 +318,8 @@ class DocumentRetriever:
             ]
         )
 
-        # Age-specific relevance.
         if is_age_query:
+
             age_terms = [
                 "minimum age",
                 "21 years",
@@ -274,14 +328,12 @@ class DocumentRetriever:
                 "loan maturity"
             ]
 
-            matching_terms = sum(
+            boost += sum(
                 1 for term in age_terms if term in text
-            )
+            ) * 0.06
 
-            boost += matching_terms * 0.06
-
-        # Credit-score-specific relevance.
         if is_credit_score_query:
+
             credit_terms = [
                 "credit score",
                 "720",
@@ -290,14 +342,12 @@ class DocumentRetriever:
                 "credit bureau"
             ]
 
-            matching_terms = sum(
+            boost += sum(
                 1 for term in credit_terms if term in text
-            )
+            ) * 0.06
 
-            boost += matching_terms * 0.06
-
-        # Salary and income-specific relevance.
         if is_income_query:
+
             income_terms = [
                 "minimum net monthly",
                 "25,000",
@@ -307,14 +357,12 @@ class DocumentRetriever:
                 "rtgs"
             ]
 
-            matching_terms = sum(
+            boost += sum(
                 1 for term in income_terms if term in text
-            )
+            ) * 0.05
 
-            boost += matching_terms * 0.05
-
-        # Broad eligibility questions benefit from policy coverage.
         if is_general_eligibility_query:
+
             eligibility_terms = [
                 "minimum age",
                 "maximum age",
@@ -328,11 +376,9 @@ class DocumentRetriever:
                 "experian"
             ]
 
-            matching_terms = sum(
+            boost += sum(
                 1 for term in eligibility_terms if term in text
-            )
-
-            boost += matching_terms * 0.015
+            ) * 0.015
 
         return boost
 
@@ -341,7 +387,6 @@ class DocumentRetriever:
         query: str,
         top_k: int = 5
     ) -> List[Dict]:
-        """Combine semantic and BM25 retrieval using RRF."""
 
         total_documents = self.collection.count()
 
@@ -353,11 +398,9 @@ class DocumentRetriever:
             total_documents
         )
 
-        # 1. Expand query.
         expanded_query = self._expand_query(query)
 
-        # 2. Semantic vector search.
-        query_embedding = generate_embeddings([query])
+        query_embedding = generate_query_embedding(query)
 
         vector_results = self.collection.query(
             query_embeddings=query_embedding.tolist(),
@@ -367,7 +410,6 @@ class DocumentRetriever:
         vector_ids = vector_results["ids"][0]
         vector_distances = vector_results["distances"][0]
 
-        # 3. BM25 keyword search.
         tokenized_query = self._tokenize(expanded_query)
 
         bm25_scores = self.bm25.get_scores(
@@ -385,7 +427,6 @@ class DocumentRetriever:
             for i in bm25_ranked_indices
         ]
 
-        # 4. Reciprocal Rank Fusion.
         rank_constant = 60
         BM25_WEIGHT = 2
 
@@ -395,6 +436,7 @@ class DocumentRetriever:
             vector_ids,
             start=1
         ):
+
             rrf_scores[doc_id] = (
                 rrf_scores.get(doc_id, 0)
                 + 1 / (rank_constant + rank)
@@ -404,13 +446,14 @@ class DocumentRetriever:
             bm25_ids,
             start=1
         ):
+
             rrf_scores[doc_id] = (
                 rrf_scores.get(doc_id, 0)
                 + BM25_WEIGHT / (rank_constant + rank)
             )
 
-        # 5. Apply targeted personal-loan relevance boost.
         for doc_id in rrf_scores:
+
             document = self.documents_by_id[doc_id]
 
             rrf_scores[doc_id] += (
@@ -420,7 +463,6 @@ class DocumentRetriever:
                 )
             )
 
-        # 6. Sort combined results.
         ranked_ids = sorted(
             rrf_scores,
             key=rrf_scores.get,
@@ -431,7 +473,6 @@ class DocumentRetriever:
             zip(vector_ids, vector_distances)
         )
 
-        # 7. Return unique PDF pages.
         results = []
         seen_pages = set()
 
@@ -478,7 +519,11 @@ if __name__ == "__main__":
     retriever.index_documents()
 
     print("\nActive collection:", COLLECTION_NAME)
-    print("Total indexed chunks:", retriever.collection.count())
+
+    print(
+        "Total indexed chunks:",
+        retriever.collection.count()
+    )
 
     test_queries = [
         "What is the minimum age required to apply for a FinBase personal loan?",
@@ -493,7 +538,10 @@ if __name__ == "__main__":
         print("\n" + "=" * 70)
         print("QUESTION:", query)
 
-        results = retriever.retrieve(query, top_k=5)
+        results = retriever.retrieve(
+            query,
+            top_k=5
+        )
 
         for result in results:
 
@@ -515,4 +563,7 @@ if __name__ == "__main__":
                 round(result["bm25_score"], 4)
             )
 
-            print("Text:", result["text"][:400])
+            print(
+                "Text:",
+                result["text"][:400]
+            )

@@ -1,18 +1,37 @@
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routes.chat import router as chat_router
+from app.routes.chat import (
+    router as chat_router,
+    initialize_retriever
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Initialize the document index when the backend starts."""
+
+    print("Starting FinBase backend...")
+
+    initialize_retriever()
+
+    print("FinBase backend is ready.")
+
+    yield
+
+    print("FinBase backend shutting down.")
 
 
 app = FastAPI(
     title="FinBase Customer Support Assistant",
     description="AI-powered FinTech Customer Support using RAG",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
-# Allow requests from the React frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],
@@ -22,7 +41,6 @@ app.add_middleware(
 )
 
 
-# Register chat API
 app.include_router(
     chat_router,
     prefix="/api",
